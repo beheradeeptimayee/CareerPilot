@@ -79,3 +79,32 @@ class QuizAnswer(models.Model):
 
     def __str__(self):
         return f'{self.attempt} - Question {self.question.order}'
+
+class QuizAttemptQuestion(models.Model):
+    attempt = models.ForeignKey(
+        QuizAttempt,
+        on_delete=models.CASCADE,
+        related_name="attempt_questions",
+    )
+    question = models.ForeignKey(
+        QuizQuestion,
+        on_delete=models.CASCADE,
+        related_name="attempt_assignments",
+    )
+    order = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "question"],
+                name="unique_question_per_quiz_attempt",
+            ),
+            models.UniqueConstraint(
+                fields=["attempt", "order"],
+                name="unique_order_per_quiz_attempt",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.attempt} - Question position {self.order}"

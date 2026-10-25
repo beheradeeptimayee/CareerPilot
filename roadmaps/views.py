@@ -1,11 +1,14 @@
 from django.shortcuts import render,get_object_or_404, redirect
 from django.utils import timezone
 # Create your views here.
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from assessments.models import AssessmentAttempt, SkillResult
 from careers.models import Career, CareerSkill,Skill
-from roadmaps.models import LearningRoadmap,LearningModule,RoadmapSkill,UserModuleProgress
+from roadmaps.models import LearningRoadmap,LearningContent,LearningModule,RoadmapSkill,UserModuleProgress
 from decimal import Decimal
+from quizzes.models import QuizAttempt
+from django.db import transaction
 
 def calculate_priority(gap):
     if gap >= Decimal('40'):
@@ -77,11 +80,112 @@ MODULE_TEMPLATES = {
     ],
 }
 
+
+def sync_roadmap_learning_content(roadmap):
+    """
+    Synchronize active shared lessons with existing roadmap skills.
+
+    Existing module IDs and learning progress are preserved.
+    Missing lessons are added only once during normal sequential
+    roadmap requests.
+    """
+    with transaction.atomic():
+        roadmap_skills = (
+            RoadmapSkill.objects
+            .filter(roadmap=roadmap)
+            .select_related('skill')
+        )
+
+        for roadmap_skill in roadmap_skills:
+            shared_contents = LearningContent.objects.filter(
+                skill=roadmap_skill.skill,
+                is_active=True
+            ).order_by('order', 'title')
+
+            for content in shared_contents:
+                # Reuse a module already linked to this lesson.
+                module = LearningModule.objects.filter(
+                    roadmap_skill=roadmap_skill,
+                    content_source=content
+                ).first()
+
+                if module:
+                    # Update lesson details without replacing
+                    # the module or its progress records.
+                    changed_fields = []
+
+                    fields_to_sync = {
+                        'title': content.title,
+                        'description': content.description,
+                        'estimated_minutes': content.estimated_minutes,
+                        'difficulty': content.difficulty,
+                    }
+
+                    for field, value in fields_to_sync.items():
+                        if getattr(module, field) != value:
+                            setattr(module, field, value)
+                            changed_fields.append(field)
+
+                    if changed_fields:
+                        module.save(update_fields=changed_fields)
+
+                    continue
+
+                # If a matching fallback module exists, connect it
+                # to the shared lesson instead of creating a duplicate.
+                module = LearningModule.objects.filter(
+                    roadmap_skill=roadmap_skill,
+                    title=content.title,
+                    content_source__isnull=True
+                ).first()
+
+                if module:
+                    module.content_source = content
+                    module.title = content.title
+                    module.description = content.description
+                    module.estimated_minutes = content.estimated_minutes
+                    module.difficulty = content.difficulty
+
+                    module.save(update_fields=[
+                        'content_source',
+                        'title',
+                        'description',
+                        'estimated_minutes',
+                        'difficulty',
+                    ])
+
+                    continue
+
+                # Append a new lesson after existing modules.
+                last_module = (
+                    LearningModule.objects
+                    .filter(roadmap_skill=roadmap_skill)
+                    .order_by('-order')
+                    .first()
+                )
+
+                next_order = (
+                    last_module.order + 1
+                    if last_module else 1
+                )
+
+                LearningModule.objects.create(
+                    roadmap_skill=roadmap_skill,
+                    content_source=content,
+                    title=content.title,
+                    description=content.description,
+                    order=next_order,
+                    estimated_minutes=content.estimated_minutes,
+                    difficulty=content.difficulty,
+                    is_active=True,
+                )
+
+
 @login_required
 def build_roadmap(request, career_slug):
+    career = get_object_or_404(Career,slug=career_slug,is_active=True )
 
-    career = get_object_or_404(Career,slug=career_slug,is_active=True)
-
+    # Find the user's latest completed assessment.
     latest_attempt = (
         AssessmentAttempt.objects
         .filter(
@@ -93,12 +197,13 @@ def build_roadmap(request, career_slug):
         .first()
     )
 
-    # If the user has not completed an assessment,
-    # send them back to the assessment page.
     if not latest_attempt:
-        return redirect('assessment_intro',career_slug=career.slug)
+        return redirect(
+            'assessment_intro',
+            career_slug=career.slug
+        )
 
-    # Get the latest skill results.
+    # Collect the latest skill results.
     skill_results = {
         result.skill_id: result
         for result in SkillResult.objects.filter(
@@ -106,7 +211,7 @@ def build_roadmap(request, career_slug):
         ).select_related('skill')
     }
 
-    # Get or create the user's roadmap.
+    # Get or create the roadmap without replacing it.
     roadmap, created = LearningRoadmap.objects.get_or_create(
         user=request.user,
         career=career,
@@ -118,24 +223,21 @@ def build_roadmap(request, career_slug):
         }
     )
 
-    # Rebuild roadmap skills when generating a new roadmap.
-    roadmap.roadmap_skills.all().delete()
-
     career_skills = (
         CareerSkill.objects
         .filter(career=career)
         .select_related('skill')
     )
+
     roadmap_skill_data = []
 
     for career_skill in career_skills:
-
         result = skill_results.get(career_skill.skill_id)
 
-        if result:
-            current_score = result.score
-        else:
-            current_score = Decimal('0')
+        current_score = (
+            result.score if result
+            else Decimal('0')
+        )
 
         target_score = career_skill.target_proficiency
 
@@ -157,8 +259,7 @@ def build_roadmap(request, career_slug):
             'gap_score': gap_score,
         })
 
-
-    # HIGH → MEDIUM → LOW
+    # Sort skills by priority.
     priority_order = {
         'HIGH': 1,
         'MEDIUM': 2,
@@ -169,49 +270,251 @@ def build_roadmap(request, career_slug):
         key=lambda item: priority_order[item['priority']]
     )
 
-
-    for order, data in enumerate(roadmap_skill_data, start=1):
-
-        roadmap_skill = roadmap.roadmap_skills.create(
-            skill=data['skill'],
-            priority=data['priority'],
-            current_score=data['current_score'],
-            target_score=data['target_score'],
-            gap_score=data['gap_score'],
-            status='NOT_STARTED',
-            progress=Decimal('0'),
-            order=order,
-        )
-
-
-        # Create learning modules for this skill.
-        module_templates = MODULE_TEMPLATES.get(
-            data['skill'].name,
-            []
-        )
-
-        for module_order, module_data in enumerate(module_templates,start=1):
-            title, description, minutes, difficulty = module_data
-            LearningModule.objects.create(
-                roadmap_skill=roadmap_skill,
-                title=title,
-                description=description,
-                order=module_order,
-                estimated_minutes=minutes,
-                difficulty=difficulty,
-                is_active=True,
+    for order, data in enumerate(
+        roadmap_skill_data,
+        start=1
+    ):
+        # Reuse an existing roadmap skill if it exists.
+        roadmap_skill, created = (
+            RoadmapSkill.objects.get_or_create(
+                roadmap=roadmap,
+                skill=data['skill'],
+                defaults={
+                    'priority': data['priority'],
+                    'current_score': data['current_score'],
+                    'target_score': data['target_score'],
+                    'gap_score': data['gap_score'],
+                    'status': 'NOT_STARTED',
+                    'progress': Decimal('0'),
+                    'order': order,
+                }
             )
+        )
+
+        # Update assessment-related fields only.
+        # Preserve existing status and progress.
+        if not created:
+            roadmap_skill.priority = data['priority']
+            roadmap_skill.current_score = data['current_score']
+            roadmap_skill.target_score = data['target_score']
+            roadmap_skill.gap_score = data['gap_score']
+            roadmap_skill.order = order
+
+            roadmap_skill.save(update_fields=[
+                'priority',
+                'current_score',
+                'target_score',
+                'gap_score',
+                'order',
+            ])
+
+        # Load active lessons from the shared library.
+        shared_contents = list(
+            LearningContent.objects.filter(
+                skill=data['skill'],
+                is_active=True
+            ).order_by('order', 'title')
+        )
+
+        if shared_contents:
+            # Find the next available module order.
+            last_module = (
+                LearningModule.objects
+                .filter(roadmap_skill=roadmap_skill)
+                .order_by('-order')
+                .first()
+            )
+
+            next_order = (
+                last_module.order + 1
+                if last_module else 1
+            )
+
+            for content in shared_contents:
+                # Skip lessons already linked to this module.
+                existing_module = (
+                    LearningModule.objects.filter(
+                        roadmap_skill=roadmap_skill,
+                        content_source=content
+                    ).first()
+                )
+
+                if existing_module:
+                    continue
+
+                # Reuse an identical fallback module if possible.
+                existing_module = (
+                    LearningModule.objects.filter(
+                        roadmap_skill=roadmap_skill,
+                        title=content.title,
+                        content_source__isnull=True
+                    ).first()
+                )
+
+                if existing_module:
+                    existing_module.content_source = content
+                    existing_module.title = content.title
+                    existing_module.description = content.description
+                    existing_module.estimated_minutes = (
+                        content.estimated_minutes
+                    )
+                    existing_module.difficulty = content.difficulty
+
+                    existing_module.save(update_fields=[
+                        'content_source',
+                        'title',
+                        'description',
+                        'estimated_minutes',
+                        'difficulty',
+                    ])
+
+                    continue
+
+                # Add only the missing lesson.
+                LearningModule.objects.create(
+                    roadmap_skill=roadmap_skill,
+                    content_source=content,
+                    title=content.title,
+                    description=content.description,
+                    order=next_order,
+                    estimated_minutes=content.estimated_minutes,
+                    difficulty=content.difficulty,
+                    is_active=True,
+                )
+
+                next_order += 1
+
+        else:
+            # Create fallback modules only if this skill
+            # has no modules yet.
+            has_modules = LearningModule.objects.filter(
+                roadmap_skill=roadmap_skill
+            ).exists()
+
+            if not has_modules:
+                module_templates = MODULE_TEMPLATES.get(
+                    data['skill'].name,
+                    []
+                )
+
+                for module_order, module_data in enumerate(
+                    module_templates,
+                    start=1
+                ):
+                    title, description, minutes, difficulty = (
+                        module_data
+                    )
+
+                    LearningModule.objects.create(
+                        roadmap_skill=roadmap_skill,
+                        title=title,
+                        description=description,
+                        order=module_order,
+                        estimated_minutes=minutes,
+                        difficulty=difficulty,
+                        is_active=True,
+                    )
+
     return redirect('roadmap_dashboard',career_slug=career.slug)
+
 
 
 @login_required
 def roadmap_dashboard(request, career_slug):
+    career = get_object_or_404(
+        Career,
+        slug=career_slug,
+        is_active=True
+    )
 
-    career = get_object_or_404(Career,slug=career_slug,is_active=True)
+    roadmap = get_object_or_404(
+        LearningRoadmap,
+        user=request.user,
+        career=career,
+        status='ACTIVE'
+    )
 
-    roadmap = get_object_or_404(LearningRoadmap,user=request.user,career=career,status='ACTIVE')
+    # Synchronize shared lessons before calculating progress.
+    sync_roadmap_learning_content(roadmap)
 
-    roadmap_skills = roadmap.roadmap_skills.select_related('skill').prefetch_related('learning_modules')
+    roadmap_skills = list(
+        roadmap.roadmap_skills
+        .select_related('skill')
+        .prefetch_related('learning_modules')
+        .order_by('order')
+    )
+
+    total_modules = 0
+    completed_modules = 0
+    total_skill_progress = Decimal('0')
+    skills_with_modules = 0
+    next_module = None
+
+    for roadmap_skill in roadmap_skills:
+        modules = list(
+            roadmap_skill.learning_modules.filter(
+                is_active=True
+            ).order_by('order')
+        )
+
+        module_count = len(modules)
+
+        progress_records = {
+            item.module_id: item
+            for item in UserModuleProgress.objects.filter(
+                user=request.user,
+                module__in=modules
+            )
+        }
+
+        completed_count = sum(
+            1
+            for module in modules
+            if (
+                module.id in progress_records
+                and progress_records[module.id].status == 'COMPLETED'
+            )
+        )
+
+        skill_progress = (
+            Decimal(completed_count) / Decimal(module_count)
+            * Decimal('100')
+            if module_count
+            else Decimal('0')
+        )
+
+        roadmap_skill.dashboard_total_modules = module_count
+        roadmap_skill.dashboard_completed_modules = completed_count
+        roadmap_skill.dashboard_progress = skill_progress
+
+        total_modules += module_count
+        completed_modules += completed_count
+
+        if module_count:
+            total_skill_progress += skill_progress
+            skills_with_modules += 1
+
+        # Select the first unfinished lesson in roadmap order.
+        if next_module is None:
+            for module in modules:
+                progress = progress_records.get(module.id)
+
+                if not progress or progress.status != 'COMPLETED':
+                    next_module = {
+                        'module': module,
+                        'roadmap_skill': roadmap_skill,
+                    }
+                    break
+
+    overall_progress = (
+        Decimal(completed_modules) / Decimal(total_modules)
+        * Decimal('100')
+        if total_modules
+        else Decimal('0')
+    )
+
+    roadmap.overall_progress = overall_progress
+    roadmap.save(update_fields=['overall_progress'])
 
     return render(
         request,
@@ -220,6 +523,11 @@ def roadmap_dashboard(request, career_slug):
             'career': career,
             'roadmap': roadmap,
             'roadmap_skills': roadmap_skills,
+            'total_modules': total_modules,
+            'completed_modules': completed_modules,
+            'remaining_modules': total_modules - completed_modules,
+            'overall_progress': overall_progress,
+            'next_module': next_module,
         }
     )
 
@@ -241,12 +549,28 @@ def skill_learning(request, career_slug, skill_id):
         }
     )
 
+
 @login_required
 def module_learning(request, career_slug, skill_id, module_id):
+    career = get_object_or_404(
+        Career,
+        slug=career_slug,
+        is_active=True
+    )
 
-    career = get_object_or_404(Career,slug=career_slug,is_active=True)
-    roadmap = get_object_or_404(LearningRoadmap,user=request.user,career=career,status='ACTIVE')
-    roadmap_skill = get_object_or_404(RoadmapSkill.objects.select_related('skill'),roadmap=roadmap,skill_id=skill_id)
+    roadmap = get_object_or_404(
+        LearningRoadmap,
+        user=request.user,
+        career=career,
+        status='ACTIVE'
+    )
+
+    roadmap_skill = get_object_or_404(
+        RoadmapSkill.objects.select_related('skill'),
+        roadmap=roadmap,
+        skill_id=skill_id
+    )
+
     module = get_object_or_404(
         LearningModule,
         id=module_id,
@@ -254,41 +578,43 @@ def module_learning(request, career_slug, skill_id, module_id):
         is_active=True
     )
 
-    progress, created = UserModuleProgress.objects.get_or_create(user=request.user,module=module)
+    progress, created = UserModuleProgress.objects.get_or_create(
+        user=request.user,
+        module=module
+    )
 
     if request.method == 'POST':
+        now = timezone.now()
 
         progress.status = 'COMPLETED'
         progress.progress = 100
-        progress.completed_at = timezone.now()
 
         if not progress.started_at:
-            progress.started_at = timezone.now()
+            progress.started_at = now
+
+        if not progress.completed_at:
+            progress.completed_at = now
 
         progress.save()
 
-        # UPDATE SKILL PROGRESS
-    
-
-        modules = roadmap_skill.learning_modules.filter(
+        # Recalculate progress for this skill.
+        active_modules = roadmap_skill.learning_modules.filter(
             is_active=True
         )
 
-        total_modules = modules.count()
+        total_modules = active_modules.count()
 
         completed_modules = UserModuleProgress.objects.filter(
             user=request.user,
-            module__in=modules,
+            module__in=active_modules,
             status='COMPLETED'
         ).count()
 
-        if total_modules > 0:
-
+        if total_modules:
             skill_progress = (
                 Decimal(completed_modules)
                 / Decimal(total_modules)
             ) * Decimal('100')
-
         else:
             skill_progress = Decimal('0')
 
@@ -301,24 +627,127 @@ def module_learning(request, career_slug, skill_id, module_id):
         else:
             roadmap_skill.status = 'NOT_STARTED'
 
-        roadmap_skill.save()
+        roadmap_skill.save(
+            update_fields=['progress', 'status']
+        )
 
-        # UPDATE ROADMAP PROGRESS
+        # Recalculate overall roadmap progress using completed lessons.
+        all_active_modules = LearningModule.objects.filter(
+            roadmap_skill__roadmap=roadmap,
+            is_active=True
+        )
 
-        roadmap_skills = roadmap.roadmap_skills.all()
+        total_roadmap_modules = all_active_modules.count()
 
-        if roadmap_skills.exists():
+        completed_roadmap_modules = UserModuleProgress.objects.filter(
+            user=request.user,
+            module__in=all_active_modules,
+            status='COMPLETED'
+        ).count()
 
-            total_progress = sum(skill.progress for skill in roadmap_skills)
-
-            roadmap.overall_progress = (total_progress / Decimal(roadmap_skills.count()))
+        if total_roadmap_modules:
+            roadmap.overall_progress = (
+                Decimal(completed_roadmap_modules)
+                / Decimal(total_roadmap_modules)
+            ) * Decimal('100')
         else:
-
             roadmap.overall_progress = Decimal('0')
 
-        roadmap.save()
+        roadmap.save(update_fields=['overall_progress'])
 
-        return redirect('skill_learning',career_slug=career.slug,skill_id=skill_id)
+        messages.success(
+        request,
+          f'"{module.title}" marked as complete!'
+        )
+
+        # Find the next unfinished active lesson in roadmap order.
+        roadmap_modules = LearningModule.objects.filter(
+            roadmap_skill__roadmap=roadmap,
+            roadmap_skill__status__in=[
+                'NOT_STARTED',
+                'IN_PROGRESS',
+                'COMPLETED',
+            ],
+            is_active=True,
+        ).select_related(
+            'roadmap_skill'
+        ).order_by(
+            'roadmap_skill__order',
+            'order',
+        )
+
+        next_module = None
+
+        for item in roadmap_modules:
+            item_progress = UserModuleProgress.objects.filter(
+                user=request.user,
+                module=item,
+                status='COMPLETED',
+            ).exists()
+
+            if not item_progress:
+                next_module = item
+                break
+
+        if next_module:
+            return redirect(
+                'module_learning',
+                career_slug=career.slug,
+                skill_id=next_module.roadmap_skill.skill_id,
+                module_id=next_module.id,
+            )
+
+        # All lessons are complete: return to the current lesson.
+        return redirect(
+            'module_learning',
+            career_slug=career.slug,
+            skill_id=skill_id,
+            module_id=module.id,
+        )
+
+    # Get all active lessons in roadmap order.
+    roadmap_modules = list(
+        LearningModule.objects.filter(
+            roadmap_skill__roadmap=roadmap,
+            is_active=True,
+        )
+        .select_related('roadmap_skill', 'roadmap_skill__skill')
+        .order_by('roadmap_skill__order', 'order')
+    )
+
+    current_index = next(
+        (
+            index
+            for index, item in enumerate(roadmap_modules)
+            if item.id == module.id
+        ),
+        -1,
+    )
+
+    previous_module = (
+        roadmap_modules[current_index - 1]
+        if current_index > 0
+        else None
+    )
+
+    next_lesson_module = (
+        roadmap_modules[current_index + 1]
+        if current_index >= 0 and current_index + 1 < len(roadmap_modules)
+        else None
+    )
+
+    quiz_attempt = None
+
+    if hasattr(module, "quiz"):
+        quiz_attempt = (
+            QuizAttempt.objects
+            .filter(
+                user=request.user,
+                quiz=module.quiz,
+            )
+            .order_by("-completed_at", "-started_at")
+            .first()
+        )
 
     return render(
         request,
@@ -329,8 +758,12 @@ def module_learning(request, career_slug, skill_id, module_id):
             'roadmap_skill': roadmap_skill,
             'module': module,
             'progress': progress,
+            'previous_module': previous_module,
+            'next_lesson_module': next_lesson_module,
+            'quiz_attempt': quiz_attempt,
         }
     )
+
 
 
 @login_required

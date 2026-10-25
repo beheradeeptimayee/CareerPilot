@@ -1,13 +1,11 @@
+
 {% extends 'base.html' %}
 
-{% block title %}
-    {{ module.title }} | CareerPilot
-{% endblock %}
+{% block title %}{{ module.title }} | CareerPilot{% endblock %}
 
 {% block content %}
 
 <style>
-
     .module-page {
         min-height: calc(100vh - 140px);
         background: #0F172A;
@@ -32,10 +30,14 @@
         color: #A78BFA;
     }
 
-    .module-header {
+    .module-header,
+    .lesson-card {
         background: #1E293B;
         border: 1px solid #334155;
         border-radius: 18px;
+    }
+
+    .module-header {
         padding: 32px;
         margin-bottom: 22px;
     }
@@ -78,10 +80,13 @@
         font-size: 12px;
     }
 
+    .content-source {
+        color: #C4B5FD;
+        font-size: 12px;
+        margin-top: 18px;
+    }
+
     .lesson-card {
-        background: #1E293B;
-        border: 1px solid #334155;
-        border-radius: 18px;
         padding: 32px;
     }
 
@@ -100,6 +105,40 @@
         margin-bottom: 18px;
     }
 
+    .content-section {
+        margin-top: 30px;
+    }
+
+    .content-section h3 {
+        color: #F8FAFC;
+        font-size: 18px;
+        margin-bottom: 14px;
+    }
+
+    .content-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .content-list li {
+        background: #0F172A;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 13px 16px;
+        margin-bottom: 10px;
+        color: #CBD5E1;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .content-list li::before {
+        content: "✓";
+        color: #A78BFA;
+        font-weight: bold;
+        margin-right: 10px;
+    }
+
     .learning-note {
         background: #0F172A;
         border-left: 3px solid #8B5CF6;
@@ -107,10 +146,36 @@
         margin: 25px 0;
         color: #CBD5E1;
         border-radius: 8px;
+        line-height: 1.7;
+    }
+
+    .project-card {
+        background: rgba(139, 92, 246, 0.08);
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 12px;
+        padding: 18px;
+        color: #DDD6FE;
+        line-height: 1.7;
+    }
+
+    .resource-link {
+        color: #C4B5FD;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .resource-link:hover {
+        color: #FFFFFF;
+        text-decoration: underline;
+    }
+
+    .empty-content {
+        color: #94A3B8;
+        font-size: 14px;
     }
 
     .complete-section {
-        margin-top: 30px;
+        margin-top: 35px;
         padding-top: 25px;
         border-top: 1px solid #334155;
     }
@@ -160,20 +225,75 @@
         font-weight: 600;
     }
 
+    .success-alert {
+        display: block;
+        margin-bottom: 20px;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #6EE7B7;
+        line-height: 1.6;
+    }
+
     .quiz-info {
         margin-top: 18px;
         color: #94A3B8;
         font-size: 13px;
     }
 
+    /* Latest quiz result */
+    .quiz-result {
+        margin-top: 18px;
+        padding: 18px 20px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #D1FAE5;
+    }
+
+    .quiz-result p {
+        margin: 6px 0;
+        line-height: 1.6;
+    }
+
+    .quiz-result .quiz-score {
+        color: #6EE7B7;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .quiz-result .quiz-failed {
+        color: #FCA5A5;
+    }
+
+    @media (max-width: 650px) {
+        .module-page {
+            padding: 22px 14px 40px;
+        }
+
+        .module-header,
+        .lesson-card {
+            padding: 22px;
+        }
+
+        .module-header h1 {
+            font-size: 26px;
+        }
+    }
 </style>
 
-
 <div class="module-page">
-
     <div class="module-container">
 
-        <!-- Back -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="success-alert" role="status">
+                    ✓ {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
         <a
             href="{% url 'skill_learning' career.slug roadmap_skill.skill.id %}"
             class="module-back"
@@ -181,37 +301,24 @@
             ← Back to {{ roadmap_skill.skill.name }} Modules
         </a>
 
-
-        <!-- Module Header -->
         <section class="module-header">
-
             <div class="module-breadcrumb">
-
                 {{ career.name }}
-
                 <span>›</span>
-
                 {{ roadmap_skill.skill.name }}
-
                 <span>›</span>
-
                 Learning
-
             </div>
 
+            <h1>{{ module.title }}</h1>
 
-            <h1>
-                {{ module.title }}
-            </h1>
-
-
-            <div class="module-description">
-                {{ module.description }}
-            </div>
-
+            {% if module.description %}
+                <div class="module-description">
+                    {{ module.description }}
+                </div>
+            {% endif %}
 
             <div class="module-meta">
-
                 <span class="meta-badge">
                     ⏱ {{ module.estimated_minutes }} minutes
                 </span>
@@ -221,35 +328,109 @@
                 </span>
 
                 {% if progress.status == 'COMPLETED' %}
-
-                    <span class="meta-badge">
-                        ✓ Completed
-                    </span>
-
+                    <span class="meta-badge">✓ Completed</span>
                 {% else %}
-
-                    <span class="meta-badge">
-                        📖 In Progress
-                    </span>
-
+                    <span class="meta-badge">📖 In Progress</span>
                 {% endif %}
-
             </div>
 
+            {% if module.content_source %}
+                <div class="content-source">
+                    ✓ From CareerPilot's shared learning library
+                </div>
+            {% endif %}
         </section>
 
-
-        <!-- Lesson Content -->
         <section class="lesson-card">
-
-            <h2>
-                Learn: {{ module.title }}
-            </h2>
-
+            <h2>Learn: {{ module.title }}</h2>
 
             <div class="lesson-content">
 
-                {% if module.title == "Python Fundamentals" %}
+                {% if module.content_source %}
+                    {% with content=module.content_source %}
+
+                        {% if content.learning_objectives %}
+                            <div class="content-section">
+                                <h3>🎯 What You Will Learn</h3>
+                                <ul class="content-list">
+                                    {% for objective in content.learning_objectives %}
+                                        <li>{{ objective }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if content.topics %}
+                            <div class="content-section">
+                                <h3>📚 Topics to Study</h3>
+                                <ul class="content-list">
+                                    {% for topic in content.topics %}
+                                        <li>{{ topic }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if content.practice_tasks %}
+                            <div class="content-section">
+                                <h3>💻 Practice Tasks</h3>
+                                <ul class="content-list">
+                                    {% for task in content.practice_tasks %}
+                                        <li>{{ task }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if content.project_idea %}
+                            <div class="content-section">
+                                <h3>🚀 Mini Project</h3>
+                                <div class="project-card">
+                                    {{ content.project_idea }}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if content.resources %}
+                            <div class="content-section">
+                                <h3>🔗 Learning Resources</h3>
+                                <ul class="content-list">
+                                    {% for resource in content.resources %}
+                                        <li>
+                                            {% if resource.url %}
+                                                <a
+                                                    href="{{ resource.url }}"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    class="resource-link"
+                                                >
+                                                    {{ resource.title|default:resource.url }} ↗
+                                                </a>
+                                            {% else %}
+                                                {{ resource.title|default:resource }}
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if not content.learning_objectives and not content.topics and not content.practice_tasks and not content.project_idea and not content.resources %}
+                            <p class="empty-content">
+                                Detailed learning materials have not been
+                                added to this content record yet.
+                            </p>
+                        {% endif %}
+
+                    {% endwith %}
+
+                    <div class="learning-note">
+                        💡 <strong>CareerPilot Tip:</strong>
+                        Study each topic, complete the practice tasks,
+                        and try the mini project before moving forward.
+                    </div>
+
+                {% elif module.title == "Python Fundamentals" %}
 
                     <p>
                         Python is a high-level, interpreted programming
@@ -263,17 +444,14 @@
                     </p>
 
                     <div class="learning-note">
-
                         💡 <strong>CareerPilot Tip:</strong>
-
                         Focus on understanding the concepts rather than
                         memorizing syntax.
-
                     </div>
 
                     <p>
                         In this module, you will learn the basic structure
-                        of Python programs, variables, data types and
+                        of Python programs, variables, data types, and
                         fundamental programming concepts.
                     </p>
 
@@ -290,80 +468,72 @@
                     </p>
 
                     <div class="learning-note">
-
                         💡 <strong>CareerPilot Tip:</strong>
-
-                        More detailed learning content will be added
-                        to this module as the CareerPilot learning system
-                        is expanded.
-
+                        More detailed learning content can be added
+                        through the shared learning library.
                     </div>
 
                 {% endif %}
 
             </div>
 
-
-            <!-- Module Actions -->
             <div class="complete-section">
-
                 <div class="action-row">
 
                     {% if progress.status == 'COMPLETED' %}
-
-                        <span class="completed-message">
+                        <span class="completed-message" role="status">
                             ✓ Module Completed
                         </span>
-
                     {% else %}
-
-                        <form method="POST">
-
+                        <form
+                            method="POST"
+                            action="{% url 'module_learning' career.slug roadmap_skill.skill.id module.id %}"
+                        >
                             {% csrf_token %}
-
-                            <button
-                                type="submit"
-                                class="complete-button"
-                            >
+                            <button type="submit" class="complete-button">
                                 ✓ Mark Module as Complete
                             </button>
-
                         </form>
-
                     {% endif %}
 
-
                     {% if module.quiz %}
-
                         <a
                             href="{% url 'quiz_start' module.quiz.id %}"
                             class="complete-button quiz-button"
                         >
                             📝 Take Quiz →
                         </a>
-
                     {% endif %}
 
                 </div>
 
-
                 {% if module.quiz %}
-
                     <div class="quiz-info">
-
                         📝 This module has a quiz.
                         Complete the quiz to test your understanding.
-
                     </div>
+                {% endif %}
 
+                {% if quiz_attempt and quiz_attempt.status == "COMPLETED" %}
+                    <div class="quiz-result" role="status">
+                        <p><strong>Latest Quiz Result</strong></p>
+
+                        <p class="quiz-score">
+                            {{ quiz_attempt.score|floatformat:0 }}%
+                        </p>
+
+                        {% if quiz_attempt.score >= quiz_attempt.quiz.passing_score %}
+                            <p>✓ Quiz Passed</p>
+                        {% else %}
+                            <p class="quiz-failed">✕ Quiz Not Passed</p>
+                        {% endif %}
+                    </div>
                 {% endif %}
 
             </div>
-
         </section>
 
     </div>
-
 </div>
 
 {% endblock %}
