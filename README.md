@@ -2,443 +2,409 @@
 
 ### Discover. Assess. Learn. Grow.
 
-CareerPilot is an AI-powered personalized career and learning platform designed to help learners discover suitable career paths, assess their skills, identify skill gaps, follow personalized learning roadmaps, and track their learning progress.
+**CareerPilot** is an AI-powered career guidance and personalized learning platform built to help students and aspiring professionals identify their skills, discover knowledge gaps, follow structured learning roadmaps, and prepare for their desired careers.
 
-The platform combines Python, Django, Django REST Framework, PostgreSQL, and AI-powered guidance to create a personalized learning experience.
-
----
-
-## 📌 Overview
-
-Traditional learning platforms often provide the same courses and learning paths to every learner.
-
-CareerPilot aims to make learning more personalized by considering a learner's:
-
-- 🎯 Career goals
-- 🧠 Skills
-- 📝 Assessment performance
-- 📊 Strengths and weaknesses
-- 📚 Learning progress
-
-Based on this information, CareerPilot will provide personalized career guidance and learning recommendations.
+The platform connects career exploration, skill assessments, personalized learning, practical exercises, and progress tracking in one application.
 
 ---
 
-## 🎯 Objectives
+## 📌 Project Overview
 
-CareerPilot aims to:
+Choosing a career is only the beginning. Learners also need to understand which skills are required, evaluate their current knowledge, identify areas for improvement, and decide what to learn next.
 
-- Help learners discover suitable career paths
-- Assess technical and professional skills
-- Identify strengths and skill gaps
-- Generate personalized learning roadmaps
-- Provide courses and learning resources
-- Provide quizzes and practice activities
-- Track learning progress
-- Provide AI-powered guidance
-- Generate certificates for eligible learners
-- Provide a backend architecture that can support a future mobile application
+CareerPilot aims to simplify this journey through:
 
----
+- Career and subject exploration.
+- Skill-based assessments.
+- Skill-gap analysis.
+- Personalized learning roadmaps.
+- Structured theory and practical learning.
+- Interactive checkpoints and quizzes.
+- Coding challenges.
+- Learning progress tracking.
+- AI-assisted learning support (planned).
 
-# ✨ Features
-
-## 🔐 Authentication
-
-- User registration
-- Email verification
-- Secure password hashing
-- Login with username or email
-- Django session authentication
-- Logout
-- Password reset
-- Google authentication
-- GitHub authentication
-- Role-based access
-
-> Password reset and social authentication are planned features.
+The goal is to provide a guided learning experience rather than simply displaying courses and learning materials.
 
 ---
 
-## 👤 Student Profile
+## 🎯 Project Objectives
 
-Learners will be able to maintain:
-
-- Full name
-- Email
-- Phone number
-- Education
-- Skills
-- Career interests
-- Career goals
-
----
-
-## 🧭 Career Exploration
-
-Learners will be able to:
-
-- Browse career paths
-- View career descriptions
-- Explore required skills
-- Understand career requirements
-- Identify relevant skills
+- Help learners explore suitable technology career paths.
+- Evaluate existing knowledge through structured assessments.
+- Identify strengths and knowledge gaps.
+- Generate personalized learning roadmaps.
+- Provide detailed theoretical explanations and examples.
+- Evaluate concept understanding through interactive checkpoints.
+- Provide quizzes and practical coding exercises.
+- Explain mistakes and help learners improve.
+- Track learning progress at module, skill, and roadmap levels.
+- Support technical interview preparation.
 
 ---
 
-## 📝 Skill Assessment
+## ✨ Key Features
 
-CareerPilot will provide assessments to evaluate learner skills.
+### 1. User Authentication and Profile Management
 
-The assessment system will include:
+- User registration and login.
+- Email verification.
+- Password hashing.
+- Session-based authentication.
+- Learner profile management.
 
-- Assessments
-- Questions
-- Options
-- Assessment attempts
-- Answer submission
-- Automatic scoring
-- Skill-wise results
+### 2. Career Exploration
+
+- Browse available career paths.
+- Explore career descriptions.
+- View skills associated with careers.
+- Select career or subject learning goals.
+
+### 3. Skill Assessment
+
+- Structured assessments.
+- Questions and answer options.
+- Assessment attempts and answer submission.
+- Automatic evaluation.
+- Skill-wise assessment results.
+
+### 4. Skill Gap Analysis
+
+CareerPilot aims to compare a learner's current proficiency with the skills required for a selected career.
+
+The analysis will help identify:
+
+- Existing strengths.
+- Skills requiring improvement.
+- Knowledge gaps.
+- Recommended learning priorities.
+
+### 5. Personalized Learning Roadmaps
+
+Learning roadmaps are designed to organize learning activities according to career goals and skill requirements.
+
+A roadmap can contain:
+
+- Skills.
+- Learning modules.
+- Learning content.
+- Quizzes.
+- Practical exercises.
+- Progress information.
+
+### 6. Smart Learning Experience
+
+CareerPilot is being designed around a structured learning workflow.
+
+**Structured Theory Learning**
+- Detailed explanations.
+- Topic-wise theory sections.
+- Practical examples.
+- Code examples where applicable.
+
+**Interactive Theory Checkpoints**
+- Questions after important concepts.
+- Immediate answer feedback.
+- Explanations for incorrect answers.
+- Correct answer explanations.
+- Examples to reinforce understanding.
+
+**Final Theory Assessment**
+- Module-level theory evaluation.
+- Randomized questions from an available question bank.
+- Configurable passing score.
+- Review and retry support.
+
+**Main Module Quiz**
+- Knowledge evaluation.
+- Automatic scoring.
+- Configurable passing requirements.
+- Detailed answer explanations.
+
+**Coding Challenges**
+- Programming problems.
+- Difficulty levels.
+- Starter code and instructions.
+- Sample and hidden test cases.
+- Automated evaluation through a secure execution environment (planned).
+
+**Smart Module Completion**
+
+A module's completion will depend on its configured learning requirements, such as:
+
+- Theory completion.
+- Passing the main quiz.
+- Completing required coding challenges.
+
+The system is intended to prevent learners from completing modules simply by clicking a completion button.
+
+### 7. Learning Progress Tracking
+
+CareerPilot aims to track:
+
+- Theory completion.
+- Assessment performance.
+- Quiz attempts and results.
+- Coding challenge progress.
+- Module completion.
+- Skill progress.
+- Overall roadmap progress.
 
 ---
 
-## 📊 Skill Gap Analysis
+## 🛠️ Technology Stack
 
-CareerPilot will compare a learner's current skills with the skills required for a selected career.
+| Layer | Technology |
+|---|---|
+| Programming Language | Python |
+| Backend Framework | Django |
+| API Framework | Django REST Framework |
+| Frontend | HTML5, CSS3, JavaScript |
+| Database | PostgreSQL |
+| AI Integration | External AI API (planned) |
+| Version Control | Git and GitHub |
+| IDE | Visual Studio Code |
+
+---
+
+## 🏗️ Application Architecture
+
+CareerPilot follows a modular Django architecture.
+
+The main application areas include:
+
+| Application / Area | Responsibility |
+|---|---|
+| `accounts` | User authentication and account management |
+| `core` | Core pages and application functionality |
+| `careers` | Career, category, and skill management |
+| `assessments` | Skill assessments and evaluation |
+| `roadmaps` | Personalized roadmaps and learning modules |
+| `quizzes` | Quizzes, questions, coding challenges, and submissions |
+| `progress` | Learning progress functionality |
+
+The project also uses:
+
+- Project-level templates.
+- Static CSS, JavaScript, and image assets.
+- Django ORM for database operations.
+- Environment variables for sensitive configuration.
+
+*The architecture may evolve as additional features are implemented.*
+
+---
+
+## 🔄 Learning Workflow
+
+The planned end-to-end learner journey:
 
 ```text
-Current Skills
-      +
-Career Requirements
-      ↓
-Skill Gap Analysis
-      ↓
-Skills to Improve
+Register / Login
+       |
+       v
+Complete Learner Profile
+       |
+       v
+Select Career or Subject
+       |
+       v
+Explore Required Skills
+       |
+       v
+Take Skill Assessment
+       |
+       v
+View Assessment Results
+       |
+       v
+Identify Skill Gaps
+       |
+       v
+Generate Learning Roadmap
+       |
+       v
+Open Learning Module
+       |
+       v
+Study Structured Theory
+       |
+       v
+Complete Theory Checkpoints
+       |
+       v
+Pass Final Theory Assessment
+       |
+       v
+Complete Main Quiz
+       |
+       v
+Practice Coding Challenges
+       |
+       v
+Complete Module Requirements
+       |
+       v
+Update Skill and Roadmap Progress
+```
 
-🗺️ Personalized Learning Roadmap
---------------------------------------
-The platform will generate personalized learning roadmaps based on:
-Career goals
-Assessment results
-Current skills
-Skill gaps
-Learning progress
+---
 
-Example:
+## 📚 Smart Learning Architecture
 
-Python
-   ↓
-Django
-   ↓
-REST APIs
-   ↓
-PostgreSQL
-   ↓
-Backend Project
-   ↓
-Backend Developer
+The learning system is intended to be reusable across different careers, subjects, and skills.
 
-📚 Courses & Learning
-------------------------
-CareerPilot will support:
-Courses
-Modules
-Lessons
-Learning resources
-Quizzes
-Practice activities
-Progress tracking
+```text
+Career
+  |
+  v
+Skills
+  |
+  v
+Learning Roadmap
+  |
+  v
+Learning Modules
+  |
+  v
+Theory Sections
+  |
+  v
+Theory Checkpoints
+  |
+  v
+Final Theory Assessment
+  |
+  v
+Main Quiz
+  |
+  v
+Coding Challenges
+  |
+  v
+Module Completion
+  |
+  v
+Roadmap Progress
+```
 
-🤖 AI-Powered Guidance
----------------------------
-AI will be used to provide:
-Career guidance
-Personalized recommendations
-Learning explanations
-Skill improvement suggestions
-AI tutoring
-Learning assistance
+Shared learning content and individual learner progress are designed to remain separate.
 
-Hybrid AI Approach
---------------------
-CareerPilot will keep core business rules and objective scoring within the Django application.
+For more details, see:
 
-AI will primarily be used for:
-Explanations
-Recommendations
-Personalized guidance
-Tutoring
+`documentation/10_Smart_Learning_Experience_Flow.md`
 
-🏆 Certificates
------------------------
-Eligible learners will receive certificates after completing the required learning activities and/or assessments.
+---
 
-Future certificate features may include:
-Certificate generation
-Certificate verification
-Public certificate pages
-QR-based verification
+## 🎨 UI and Design
 
-📱 Future Mobile Application
-----------------------------------
-CareerPilot will be designed with a future mobile application in mind.
+CareerPilot follows a Dark Premium design direction.
 
-The backend and REST API architecture will allow a future mobile application to communicate with the same backend without requiring the entire backend to be rebuilt.
+| Purpose | Color |
+|---|---|
+| Background | `#0F172A` |
+| Cards / Secondary | `#1E293B` |
+| Primary | `#8B5CF6` |
+| Accent | `#A78BFA` |
+| Main Text | `#F8FAFC` |
+| Secondary Text | `#CBD5E1` |
+| Border | `#334155` |
 
-🛠️ Technology Stack
-____________________________________________________
-| Layer	              |   Technology              |
-|_______________________|___________________________|
-| Programming Language  |   Python                  |
-| Backend Framework	    |   Django                  |
-| API Framework	    |   Django REST Framework   |
-| Frontend	         |   HTML5, CSS3, JavaScript |
-| Database	         |   PostgreSQL              |
-|  AI	              |   LLM / AI API            |
-| Version Control	    |    Git                    |
-| Repository	         |    GitHub                 |
-| IDE	              |    Visual Studio Code     |
-______________________________________________________
+The design aims to provide a consistent experience across authentication, dashboards, career exploration, assessments, learning modules, and progress pages.
 
-🎨 UI & Design
-----------------
-CareerPilot uses a Dark Premium design system.
+---
 
-ColorPalette
-____________________________________
-| Purpose          |  Color         |
-|-----------------------------------|
-| Background	    |  #0F172A       |
-| Cards /Secondary |  #1E293B       |
-| Primary	         |  #8B5CF6       |
-|  Accent	         |  #A78BFA       |
-| Main Text        |  #F8FAFC       |
-| Secondary Text   |  #CBD5E1       |
-| Border	         |  #334155       |
-|__________________|________________|
+## 📂 Project Documentation
 
-The design language will be applied consistently across:
-Landing Page
-Registration
-Login
-Dashboard
-Career Paths
-Assessments
-Courses
-Certificates
-Student Profile
-AI Tutor
+The `documentation/` directory contains the project's requirements and workflow documentation.
 
-🏗️ Project Architecture
------------------------------
-CareerPilot/
-│
-├── CareerPilot/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-│
-├── accounts/
-│   ├── models.py
-│   ├── views.py
-│   ├── forms.py
-│   ├── urls.py
-│   └── admin.py
-│
-├── core/
-│   ├── views.py
-│   └── ...
-│
-├── templates/
-│   ├── base.html
-│   ├── home.html
-│   └── accounts/
-│       ├── register.html
-│       ├── login.html
-│       ├── check_email.html
-│       └── email_verification.html
-│
-├── static/
-│   ├── css/
-│   ├── js/
-│   └── images/
-│
-├── .env
-├── .gitignore
-├── manage.py
-├── requirements.txt
-└── README.md
+| Document | Description |
+|---|---|
+| `01_Project_Overview.md` | Project introduction, objectives, features, and status |
+| `02_Requirements.md` | Functional and non-functional requirements |
+| `03_User_Flow.md` | Overall user journey |
+| `04_Career_and_Subject_Selection_Flow.md` | Career and subject selection |
+| `05_Assessment_Flow.md` | Assessment workflow |
+| `06_Skill_Gap_Analysis_Flow.md` | Skill-gap analysis |
+| `07_Personalized_Learning_Flow.md` | Personalized roadmap workflow |
+| `08_Quiz_and_progress_Tracking.md` | Quiz and progress tracking |
+| `09_Interview_Preparation_Flow.md` | Interview preparation |
+| `10_Smart_Learning_Experience_Flow.md` | Theory, checkpoints, assessments, coding, and completion |
 
-🔄 Authentication Flow
---------------------------
-                    CareerPilot
-                         │
-                         ↓
-                  User Registration
-                         │
-                         ↓
-                    Create User
-                         │
-                         ↓
-                  Email Verification
-                         │
-              ┌──────────┴──────────┐
-              ↓                     ↓
-        Verification OK        Verification Failed
-              │                     │
-              ↓                     ↓
-       Activate Account       Verification Error
-              │
-              ↓
-             Login
-              │
-              ↓
-       Username / Email
-              +
-           Password
-              │
-              ↓
-     Django Authentication
-              │
-              ↓
-       Create User Session
-              │
-              ↓
-          Home Page
+---
 
-📂 Current Development Progress
+## 🚧 Development Status
 
-Phase 0 — Project Foundation
-----------------------
- Django project setup
- Existing deepti virtual environment configured
- PostgreSQL database configured
- Environment configuration
- accounts app created
- core app created
- Templates structure created
- Static files structure created
- Base template created
- Home page created
- Dark Premium UI established
- Git configured
- GitHub repository connected
+CareerPilot is actively under development.
 
-Phase 1 — Authentication
-----------------------
-Completed
+| Feature | Status |
+|---|---|
+| Django project foundation | Implemented |
+| Authentication foundation | Implemented |
+| Career and skill structure | Under development |
+| Assessment models and evaluation | Under development |
+| Learning roadmap structure | Implemented / evolving |
+| Learning content and module models | Implemented |
+| Theory sections and examples fields | Implemented |
+| Module completion requirement fields | Implemented |
+| Question explanation and option feedback fields | Implemented |
+| Coding challenge data models | Implemented |
+| Interactive theory checkpoints | Planned |
+| Final theory assessment workflow | Planned |
+| Secure coding execution | Planned |
+| Complete Smart Learning Experience | In progress |
+| AI-powered learning assistance | Planned |
+| Certificates and verification | Planned |
 
- Registration UI
- Registration form
- Password hashing
- Email verification model
- Email verification token
- Email verification flow
- Account activation
- Login UI
- Login with username
- Login with email
- Django session authentication
- Login testing
+**Note:** Implemented model support does not necessarily mean the complete user-facing feature is available.
 
-Remaining
+---
 
- Dynamic authenticated navbar
- Logout
- Remember Me functionality
- Forgot Password
- Google authentication
- GitHub authentication
+## ⚙️ Getting Started
 
-🗺️ Development Roadmap
------------------------
-Phase 0
-Project Foundation
-       ↓
-Phase 1
-Authentication
-       ↓
-Phase 2
-Student Profile
-       ↓
-Phase 3
-Career Catalog
-       ↓
-Phase 4
-Skill Assessments
-       ↓
-Phase 5
-Skill Gap Analysis
-       ↓
-Phase 6
-Personalized Roadmap
-       ↓
-Phase 7
-Courses & Learning
-       ↓
-Phase 8
-AI Features
-       ↓
-Phase 9
-Certificates
-       ↓
-Phase 10
-REST APIs
-       ↓
-Future
-Mobile Application
+### Prerequisites
 
-📋 Development Methodology
------------------------
-Every major feature will follow the same development process:
+Install the following:
 
-GUI / Visualization
-        ↓
-User Flow
-        ↓
-Database Design
-        ↓
-Django Concept
-        ↓
-Code
-        ↓
-Testing
-        ↓
-Git Commit
-        ↓
-GitHub
+- Python 3.13+
+- Django 5.2+
+- PostgreSQL
+- Git
+- Visual Studio Code
 
-This approach keeps the project organized and makes every feature easier to understand, test, maintain, and extend.
+### 1. Clone the Repository
 
-🚀 Getting Started
-
-Prerequisites
-Make sure the following are installed:
-Python 3.13+
-Django 5.2+
-PostgreSQL 18+
-Git
-Visual Studio Code
-
-1. Clone the Repository
+```bash
 git clone https://github.com/beheradeeptimayee/CareerPilot.git
+```
 
-Then:
+### 2. Navigate to the Project
+
+```bash
 cd CareerPilot
+```
 
-2. Activate the Virtual Environment
-CareerPilot currently uses the existing deepti virtual environment.
-deepti\Scripts\activate
+### 3. Create and Activate a Virtual Environment
 
-3. Install Dependencies
+Windows:
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+### 4. Install Dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-4. Configure Environment Variables
-Create a .env file in the project root.
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root.
 
 Example:
 
+```env
 SECRET_KEY=your-secret-key
 DEBUG=True
 
@@ -447,143 +413,147 @@ DB_USER=postgres
 DB_PASSWORD=your-password
 DB_HOST=localhost
 DB_PORT=5432
+```
 
-⚠️ Never commit the .env file to GitHub.
+Use the actual environment variable names expected by your Django settings.
 
-5. Apply Database Migrations
+**Important:** Never commit `.env` or expose database passwords, secret keys, email credentials, or API keys.
+
+### 6. Apply Database Migrations
+
+```bash
 python manage.py migrate
+```
 
-6. Start the Development Server
+### 7. Run Django System Checks
+
+```bash
+python manage.py check
+```
+
+### 8. Start the Development Server
+
+```bash
 python manage.py runserver
+```
+
 Open the application:
 
-http://127.0.0.1:8000/
+`http://127.0.0.1:8000/`
 
-🧪 Testing
------------------------
+---
+
+## 🧪 Testing
+
 Before committing a feature, run:
 
+```bash
 python manage.py check
+```
 
-Then test the feature manually through the browser.
-Authentication Test
+Run migrations when models change:
 
-Registration
-     ↓
-Email Verification
-     ↓
-Account Activation
-     ↓
-Login
-     ↓
-Home Page
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
 
-🔀 Git Workflow
-------------------------
-GitHub is used as the development checkpoint for CareerPilot.
+Test the relevant functionality manually and verify:
 
-After completing and testing a meaningful feature:
+- Valid and invalid user flows.
+- Authentication and permissions.
+- Assessment scoring.
+- Learning progress updates.
+- Module completion requirements.
+- Error handling.
 
+---
+
+## 🔀 Git Workflow
+
+CareerPilot uses Git and GitHub for version control.
+
+Check changes:
+
+```bash
 git status
-Then:
+```
+
+Stage intended files:
+
+```bash
 git add .
-Create a commit:
-git commit -m "Describe the feature"
+```
 
-Push the changes:
-git push
-Example
-git add .
-git commit -m "Add login authentication and UI"
-git push
+Commit:
 
-🔐 Security
----------------
-Sensitive information must never be committed to GitHub.
+```bash
+git commit -m "Describe the completed feature"
+```
 
-Examples include:
-Secret keys
-Database passwords
-API keys
-Email credentials
-Other private configuration
-These values are stored in .env.
-The .env file is excluded from Git using .gitignore.
+Push:
 
-🔮 Future Enhancements
-----------------------------
-Future versions of CareerPilot may include:
+```bash
+git push origin main
+```
 
-📱 Native Android/iOS applications
-🧠 Adaptive assessments
-🤖 AI-generated study plans
-📝 AI-generated practice questions
-🎙️ Voice-based AI Tutor
-🔔 Notifications
-🎮 Gamification
-📊 Advanced analytics
-📄 Resume and portfolio builder
-💼 Interview preparation
-🔗 External learning providers
-🔐 QR-based certificate verification
-🧠 Advanced recommendation models
-📈 Current Project Status
-🟢 Status: In Development
+Use meaningful commit messages and avoid committing backup files, environment files, credentials, or generated database files.
 
-Current Milestone
----------------------
-Authentication and account verification foundation completed.
+---
 
-Current working flow:
+## 🔐 Security Considerations
 
-Home
- ↓
-Registration
- ↓
-Email Verification
- ↓
-Account Activation
- ↓
-Login
- ↓
-Django Session
- ↓
-Home
+- Store secrets in environment variables.
+- Never commit `.env` files.
+- Use Django's password hashing and authentication mechanisms.
+- Protect authenticated views and user-specific records.
+- Validate user input.
+- Restrict access to learner data.
+- Execute submitted coding challenges only through a secure isolated environment.
 
-Next Milestone
-----------------
-Dynamic Navbar
-      ↓
-Logout
-      ↓
-Student Profile
-      ↓
-Dashboard
+---
 
-👩‍💻 Developer
---------------
-Deepti Mayee Behera
+## 🗺️ Future Enhancements
 
-B.Tech — Computer Science & Engineering
+- AI-powered personalized learning assistance.
+- AI-generated learning content and practice questions.
+- Adaptive assessments.
+- Secure automated coding evaluation.
+- Technical interview preparation.
+- Certificates and verification.
+- Learning analytics.
+- Gamification and achievements.
+- Notifications.
+- REST API expansion.
+- Future Android and iOS application support.
 
-CareerPilot is being developed as a portfolio and learning project with a focus on:
+---
 
-Python
-Django
-PostgreSQL
-REST APIs
-Backend Development
-AI Integration
-Personalized Learning Systems
+## 👩‍💻 Developer
 
-⭐ CareerPilot
-Discover. Assess. Learn. Grow.
-Built with ❤️ using Python + Django + PostgreSQL
+**Deepti Mayee Behera**
 
-📄 License
+B.Tech – Computer Science and Engineering
 
-This project is currently developed for educational, portfolio, and learning purposes.
+CareerPilot is being developed as a learning and portfolio project focused on:
 
+- Python and Django backend development.
+- Database design and PostgreSQL.
+- Assessment and evaluation systems.
+- Personalized learning architecture.
+- REST API development.
+- AI integration.
 
+---
 
+## 📄 License
 
+This project is currently developed for educational, learning, and portfolio purposes.
+
+---
+
+### ⭐ CareerPilot
+
+**Discover. Assess. Learn. Grow.**
+
+Built with ❤️ using Python, Django, and PostgreSQL.
