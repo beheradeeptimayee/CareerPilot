@@ -114,6 +114,11 @@ class LearningContent(models.Model):
     # Structured fields that AI can populate.
     learning_objectives = models.JSONField(default=list, blank=True)
     topics = models.JSONField(default=list, blank=True)
+
+    # Detailed theory lessons and worked examples.
+    theory_sections = models.JSONField(default=list, blank=True)
+    examples = models.JSONField(default=list, blank=True)
+
     practice_tasks = models.JSONField(default=list, blank=True)
     resources = models.JSONField(default=list, blank=True)
     project_idea = models.TextField(blank=True)
@@ -192,6 +197,12 @@ class LearningModule(models.Model):
     )
 
     is_active = models.BooleanField(default=True)
+     # Learning completion requirements
+    requires_theory = models.BooleanField(default=True)
+    requires_quiz = models.BooleanField(default=True)
+    requires_coding = models.BooleanField(default=True)
+
+    minimum_coding_challenges = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -243,6 +254,7 @@ class UserModuleProgress(models.Model):
 
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    theory_completed_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -22,6 +22,12 @@ class QuizQuestion(models.Model):
 
     quiz = models.ForeignKey(Quiz,on_delete=models.CASCADE,related_name='questions')
     question_text = models.TextField()
+
+    # Explanation shown after the learner answers.
+    explanation = models.TextField(blank=True)
+    concept_explanation = models.TextField(blank=True)
+    example = models.TextField(blank=True)
+
     order = models.PositiveIntegerField(default=1)
     marks = models.PositiveIntegerField(default=1)
 
@@ -37,6 +43,9 @@ class QuizOption(models.Model):
     question = models.ForeignKey(QuizQuestion,on_delete=models.CASCADE,related_name='options')
     option_text = models.CharField(max_length=500)
     is_correct = models.BooleanField(default=False)
+
+    # Explains why this particular option is right or wrong.
+    feedback = models.TextField(blank=True)
 
     def __str__(self):
         return self.option_text
@@ -108,3 +117,108 @@ class QuizAttemptQuestion(models.Model):
 
     def __str__(self):
         return f"{self.attempt} - Question position {self.order}"
+
+
+
+class CodingChallenge(models.Model):
+
+    DIFFICULTY_CHOICES = [
+        ("BEGINNER", "Beginner"),
+        ("INTERMEDIATE", "Intermediate"),
+        ("ADVANCED", "Advanced"),
+    ]
+
+    module = models.ForeignKey(
+        LearningModule,
+        on_delete=models.CASCADE,
+        related_name="coding_challenges",
+    )
+
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    instructions = models.TextField(blank=True)
+    starter_code = models.TextField(blank=True)
+
+    difficulty = models.CharField(
+        max_length=20,
+        choices=DIFFICULTY_CHOICES,
+        default="BEGINNER",
+    )
+
+    order = models.PositiveIntegerField(default=1)
+    is_required = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        return self.title
+
+
+class CodingTestCase(models.Model):
+
+    challenge = models.ForeignKey(
+        CodingChallenge,
+        on_delete=models.CASCADE,
+        related_name="test_cases",
+    )
+
+    input_data = models.JSONField(default=dict, blank=True)
+    expected_output = models.JSONField()
+
+    is_sample = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        return f"{self.challenge.title} - Test {self.order}"
+
+
+class CodingSubmission(models.Model):
+
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("PASSED", "Passed"),
+        ("FAILED", "Failed"),
+        ("ERROR", "Error"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="coding_submissions",
+    )
+
+    challenge = models.ForeignKey(
+        CodingChallenge,
+        on_delete=models.CASCADE,
+        related_name="submissions",
+    )
+
+    submitted_code = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="PENDING",
+    )
+
+    passed_test_cases = models.PositiveIntegerField(default=0)
+    total_test_cases = models.PositiveIntegerField(default=0)
+
+    feedback = models.JSONField(default=dict, blank=True)
+
+    execution_time_ms = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.challenge.title}"

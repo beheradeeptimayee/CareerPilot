@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}{{ module.title }} | CareerPilot{% endblock %}
@@ -287,17 +286,14 @@
     <div class="module-container">
 
         {% if messages %}
-            {% for message in messages %}
-                <div class="success-alert" role="status">
-                    ✓ {{ message }}
-                </div>
-            {% endfor %}
+        {% for message in messages %}
+        <div class="success-alert" role="status">
+            ✓ {{ message }}
+        </div>
+        {% endfor %}
         {% endif %}
 
-        <a
-            href="{% url 'skill_learning' career.slug roadmap_skill.skill.id %}"
-            class="module-back"
-        >
+        <a href="{% url 'skill_learning' career.slug roadmap_skill.skill.id %}" class="module-back">
             ← Back to {{ roadmap_skill.skill.name }} Modules
         </a>
 
@@ -313,9 +309,9 @@
             <h1>{{ module.title }}</h1>
 
             {% if module.description %}
-                <div class="module-description">
-                    {{ module.description }}
-                </div>
+            <div class="module-description">
+                {{ module.description }}
+            </div>
             {% endif %}
 
             <div class="module-meta">
@@ -328,212 +324,189 @@
                 </span>
 
                 {% if progress.status == 'COMPLETED' %}
-                    <span class="meta-badge">✓ Completed</span>
+                <span class="meta-badge">✓ Completed</span>
                 {% else %}
-                    <span class="meta-badge">📖 In Progress</span>
+                <span class="meta-badge">📖 In Progress</span>
                 {% endif %}
             </div>
-
             {% if module.content_source %}
-                <div class="content-source">
-                    ✓ From CareerPilot's shared learning library
-                </div>
+            {% with content=module.content_source %}
+
+            {% if content.learning_objectives %}
+            <div class="content-section">
+                <h3>🎯 What You Will Learn</h3>
+                <ul class="content-list">
+                    {% for objective in content.learning_objectives %}
+                    <li>{{ objective }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
             {% endif %}
-        </section>
 
-        <section class="lesson-card">
-            <h2>Learn: {{ module.title }}</h2>
-
-            <div class="lesson-content">
-
-                {% if module.content_source %}
-                    {% with content=module.content_source %}
-
-                        {% if content.learning_objectives %}
-                            <div class="content-section">
-                                <h3>🎯 What You Will Learn</h3>
-                                <ul class="content-list">
-                                    {% for objective in content.learning_objectives %}
-                                        <li>{{ objective }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {% if content.topics %}
-                            <div class="content-section">
-                                <h3>📚 Topics to Study</h3>
-                                <ul class="content-list">
-                                    {% for topic in content.topics %}
-                                        <li>{{ topic }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {% if content.practice_tasks %}
-                            <div class="content-section">
-                                <h3>💻 Practice Tasks</h3>
-                                <ul class="content-list">
-                                    {% for task in content.practice_tasks %}
-                                        <li>{{ task }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {% if content.project_idea %}
-                            <div class="content-section">
-                                <h3>🚀 Mini Project</h3>
-                                <div class="project-card">
-                                    {{ content.project_idea }}
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if content.resources %}
-                            <div class="content-section">
-                                <h3>🔗 Learning Resources</h3>
-                                <ul class="content-list">
-                                    {% for resource in content.resources %}
-                                        <li>
-                                            {% if resource.url %}
-                                                <a
-                                                    href="{{ resource.url }}"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    class="resource-link"
-                                                >
-                                                    {{ resource.title|default:resource.url }} ↗
-                                                </a>
-                                            {% else %}
-                                                {{ resource.title|default:resource }}
-                                            {% endif %}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {% if not content.learning_objectives and not content.topics and not content.practice_tasks and not content.project_idea and not content.resources %}
-                            <p class="empty-content">
-                                Detailed learning materials have not been
-                                added to this content record yet.
-                            </p>
-                        {% endif %}
-
-                    {% endwith %}
-
-                    <div class="learning-note">
-                        💡 <strong>CareerPilot Tip:</strong>
-                        Study each topic, complete the practice tasks,
-                        and try the mini project before moving forward.
-                    </div>
-
-                {% elif module.title == "Python Fundamentals" %}
-
-                    <p>
-                        Python is a high-level, interpreted programming
-                        language known for its simple and readable syntax.
-                    </p>
-
-                    <p>
-                        It is widely used in backend development,
-                        automation, data science, artificial intelligence,
-                        and many other areas.
-                    </p>
-
-                    <div class="learning-note">
-                        💡 <strong>CareerPilot Tip:</strong>
-                        Focus on understanding the concepts rather than
-                        memorizing syntax.
-                    </div>
-
-                    <p>
-                        In this module, you will learn the basic structure
-                        of Python programs, variables, data types, and
-                        fundamental programming concepts.
-                    </p>
-
-                {% else %}
-
-                    <p>
-                        This learning module will guide you through
-                        <strong>{{ module.title }}</strong>.
-                    </p>
-
-                    <p>
-                        Study the concepts carefully and practice them
-                        before moving to the next module.
-                    </p>
-
-                    <div class="learning-note">
-                        💡 <strong>CareerPilot Tip:</strong>
-                        More detailed learning content can be added
-                        through the shared learning library.
-                    </div>
-
-                {% endif %}
-
+            {% if content.topics %}
+            <div class="content-section">
+                <h3>📚 Topics to Study</h3>
+                <ul class="content-list">
+                    {% for topic in content.topics %}
+                    <li>{{ topic }}</li>
+                    {% endfor %}
+                </ul>
             </div>
+            {% endif %}
 
-            <div class="complete-section">
-                <div class="action-row">
+            {% if content.practice_tasks %}
+            <div class="content-section">
+                <h3>💻 Practice Tasks</h3>
+                <ul class="content-list">
+                    {% for task in content.practice_tasks %}
+                    <li>{{ task }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
 
-                    {% if progress.status == 'COMPLETED' %}
-                        <span class="completed-message" role="status">
-                            ✓ Module Completed
-                        </span>
-                    {% else %}
-                        <form
-                            method="POST"
-                            action="{% url 'module_learning' career.slug roadmap_skill.skill.id module.id %}"
-                        >
-                            {% csrf_token %}
-                            <button type="submit" class="complete-button">
-                                ✓ Mark Module as Complete
-                            </button>
-                        </form>
-                    {% endif %}
-
-                    {% if module.quiz %}
-                        <a
-                            href="{% url 'quiz_start' module.quiz.id %}"
-                            class="complete-button quiz-button"
-                        >
-                            📝 Take Quiz →
-                        </a>
-                    {% endif %}
-
+            {% if content.project_idea %}
+            <div class="content-section">
+                <h3>🚀 Mini Project</h3>
+                <div class="project-card">
+                    {{ content.project_idea }}
                 </div>
-
-                {% if module.quiz %}
-                    <div class="quiz-info">
-                        📝 This module has a quiz.
-                        Complete the quiz to test your understanding.
-                    </div>
-                {% endif %}
-
-                {% if quiz_attempt and quiz_attempt.status == "COMPLETED" %}
-                    <div class="quiz-result" role="status">
-                        <p><strong>Latest Quiz Result</strong></p>
-
-                        <p class="quiz-score">
-                            {{ quiz_attempt.score|floatformat:0 }}%
-                        </p>
-
-                        {% if quiz_attempt.score >= quiz_attempt.quiz.passing_score %}
-                            <p>✓ Quiz Passed</p>
-                        {% else %}
-                            <p class="quiz-failed">✕ Quiz Not Passed</p>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
             </div>
-        </section>
+            {% endif %}
+
+            {% if content.resources %}
+            <div class="content-section">
+                <h3>🔗 Learning Resources</h3>
+                <ul class="content-list">
+                    {% for resource in content.resources %}
+                    <li>
+                        {% if resource.url %}
+                        <a href="{{ resource.url }}" target="_blank" rel="noopener noreferrer" class="resource-link">
+                            {{ resource.title|default:resource.url }} ↗
+                        </a>
+                        {% else %}
+                        {{ resource.title|default:resource }}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if not content.learning_objectives and not content.topics and not content.practice_tasks and not content.project_idea and not content.resources %}
+            <p class="empty-content">
+                Detailed learning materials have not been added to this content record yet.
+            </p>
+            {% endif %}
+
+            {% endwith %}
+
+            <div class="learning-note">
+                💡 <strong>CareerPilot Tip:</strong>
+                Study each topic, complete the practice tasks,
+                and try the mini project before moving forward.
+            </div>
+
+            {% elif module.title == "Python Fundamentals" %}
+            <p>
+                Python is a high-level, interpreted programming
+                language known for its simple and readable syntax.
+            </p>
+
+            <p>
+                It is widely used in backend development,
+                automation, data science, artificial intelligence,
+                and many other areas.
+            </p>
+
+            <div class="learning-note">
+                💡 <strong>CareerPilot Tip:</strong>
+                Focus on understanding the concepts rather than
+                memorizing syntax.
+            </div>
+
+            <p>
+                In this module, you will learn the basic structure
+                of Python programs, variables, data types, and
+                fundamental programming concepts.
+            </p>
+
+            {% else %}
+
+            <p>
+                This learning module will guide you through
+                <strong>{{ module.title }}</strong>.
+            </p>
+
+            <p>
+                Study the concepts carefully and practice them
+                before moving to the next module.
+            </p>
+
+            <div class="learning-note">
+                💡 <strong>CareerPilot Tip:</strong>
+                More detailed learning content can be added
+                through the shared learning library.
+            </div>
+
+            {% endif %}
 
     </div>
+
+    <div class="complete-section">
+        <div class="action-row">
+
+            {% if progress.status == 'COMPLETED' %}
+            <span class="completed-message" role="status">
+                ✓ Module Completed
+            </span>
+            {% else %}
+            <form method="POST" action="{% url 'module_learning' career.slug roadmap_skill.skill.id module.id %}">
+                {% csrf_token %}
+                <button type="submit" class="complete-button">
+                    ✓ Mark Module as Complete
+                </button>
+            </form>
+            {% endif %}
+
+            {% if module.quiz %}
+            <form method="POST" action="{% url 'quiz_start' module.quiz.id %}">
+                {% csrf_token %}
+                <button type="submit" class="complete-button quiz-button">
+                    📝 Take Quiz →
+                </button>
+            </form>
+            {% endif %}
+
+        </div>
+
+        {% if module.quiz %}
+        <div class="quiz-info">
+            📝 This module has a quiz.
+            Complete the quiz to test your understanding.
+        </div>
+        {% endif %}
+
+        {% if quiz_attempt and quiz_attempt.status == "COMPLETED" %}
+        <div class="quiz-result" role="status">
+            <p><strong>Latest Quiz Result</strong></p>
+
+            <p class="quiz-score">
+                {{ quiz_attempt.score|floatformat:0 }}%
+            </p>
+
+            {% if quiz_attempt.score >= quiz_attempt.quiz.passing_score %}
+            <p>✓ Quiz Passed</p>
+            {% else %}
+            <p class="quiz-failed">✕ Quiz Not Passed</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+    </section>
+
+</div>
 </div>
 
 {% endblock %}

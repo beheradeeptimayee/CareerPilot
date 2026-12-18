@@ -176,27 +176,60 @@
             <!-- Assessment CTA -->
             <div class="career-assessment-card">
 
-                <div class="assessment-icon">
-                    🎯
-                </div>
+                <div class="assessment-icon">🎯</div>
 
-                <h3>
-                    Ready to discover your skill level?
-                </h3>
+                {% if latest_attempt and latest_attempt.status == "COMPLETED" %}
+
+                <h3>Assessment Completed!</h3>
+
+                <p>
+                    You have already completed your
+                    {{ career.name }} assessment.
+                    Review your previous results whenever you need.
+                </p>
+
+                <a href="{% url 'assessment_complete' latest_attempt.id %}" class="career-assessment-btn">
+                    View Assessment Results
+                    <span>→</span>
+                </a>
+
+                {% elif latest_attempt and latest_attempt.status == "IN_PROGRESS" %}
+
+                <h3>Continue Your Assessment</h3>
+
+                <p>
+                    You have an assessment in progress.
+                    Continue where you left off.
+                </p>
+
+                <a href="{% url 'assessment_question' latest_attempt.id %}" class="career-assessment-btn">
+                    Continue Assessment
+                    <span>→</span>
+                </a>
+
+                {% elif assessment %}
+
+                <h3>Ready to discover your skill level?</h3>
 
                 <p>
                     Take an assessment to identify your strengths
                     and areas that need improvement.
                 </p>
 
-                <a href="{% url 'assessment_intro' career.slug %}"class="career-assessment-btn">
+                <a href="{% url 'assessment_intro' career.slug %}" class="career-assessment-btn">
                     Take Assessment
                     <span>→</span>
                 </a>
 
-                <small>
-                    Assessment feature coming next.
-                </small>
+                {% else %}
+
+                <h3>Assessment Unavailable</h3>
+
+                <p>
+                    There is currently no active assessment for this career.
+                </p>
+
+                {% endif %}
 
             </div>
 

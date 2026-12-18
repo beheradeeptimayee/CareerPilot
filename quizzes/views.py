@@ -1,25 +1,45 @@
 from decimal import Decimal
 import random
-# Create your views here.
+# Create your views.
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-
+from django.views.decorators.http import require_POST
 from roadmaps.models import LearningModule, UserModuleProgress
-from quizzes.models import Quiz, QuizAttempt, QuizAnswer,QuizAttemptQuestion
+from quizzes.models import (
+    Quiz,
+    QuizAttempt,
+    QuizAnswer,
+    QuizAttemptQuestion,
+)
 
 
 @login_required
+@require_POST
 def quiz_start(request, quiz_id):
     quiz = get_object_or_404(
-        Quiz.objects.select_related("module"),
+        Quiz.objects.select_related(
+            "module",
+            "module__roadmap_skill",
+            "module__roadmap_skill__roadmap",
+            "module__roadmap_skill__roadmap__career",
+        ),
         id=quiz_id,
         is_active=True,
+        module__roadmap_skill__roadmap__user=request.user,
     )
 
-    if not quiz.questions.filter(options__is_correct=True).exists():
+    questions = list(
+        quiz.questions.prefetch_related("options").all()
+    )
+
+    # Every question must have at least one correct option.
+    if not questions or any(
+        not any(option.is_correct for option in question.options.all())
+        for question in questions
+    ):
         messages.error(request, "This quiz is not ready yet.")
         return redirect(
             "module_learning",
@@ -28,36 +48,41 @@ def quiz_start(request, quiz_id):
             module_id=quiz.module_id,
         )
 
-    # Create a shuffled question sequence for this attempt.
-    questions = list(quiz.questions.all())
     random.shuffle(questions)
 
-    attempt = QuizAttempt.objects.create(
-        user=request.user,
-        quiz=quiz,
-        status="IN_PROGRESS",
-    )
-
-    QuizAttemptQuestion.objects.bulk_create([
-        QuizAttemptQuestion(
-            attempt=attempt,
-            question=question,
-            order=position,
+    # Create the attempt and its question order together.
+    with transaction.atomic():
+        attempt = QuizAttempt.objects.create(
+            user=request.user,
+            quiz=quiz,
+            status="IN_PROGRESS",
         )
-        for position, question in enumerate(questions, start=1)
-    ])
+
+        QuizAttemptQuestion.objects.bulk_create([
+            QuizAttemptQuestion(
+                attempt=attempt,
+                question=question,
+                order=position,
+            )
+            for position, question in enumerate(questions, start=1)
+        ])
 
     return redirect("quiz_question", attempt_id=attempt.id)
-
 
 
 @login_required
 def quiz_question(request, attempt_id):
     attempt = get_object_or_404(
-        QuizAttempt.objects.select_related("quiz", "quiz__module"),
+        QuizAttempt.objects.select_related(
+            "quiz",
+            "quiz__module",
+            "quiz__module__roadmap_skill",
+            "quiz__module__roadmap_skill__roadmap",
+        ),
         id=attempt_id,
         user=request.user,
         status="IN_PROGRESS",
+        quiz__module__roadmap_skill__roadmap__user=request.user,
     )
 
     answered_ids = attempt.answers.values_list(
@@ -103,23 +128,30 @@ def quiz_question(request, attempt_id):
         request,
         "quizzes/quiz_question.html",
         {
-        "attempt": attempt,
-        "question": question,
-        "attempt_question": attempt_question,
-        "total_questions": attempt.attempt_questions.count(),
-        "answered_count": attempt.answers.count(),
+            "attempt": attempt,
+            "question": question,
+            "attempt_question": attempt_question,
+            "total_questions": attempt.attempt_questions.count(),
+            "answered_count": attempt.answers.count(),
         },
     )
+
 
 @login_required
 def quiz_complete(request, attempt_id):
     attempt = get_object_or_404(
-        QuizAttempt.objects.select_related("quiz", "quiz__module"),
+        QuizAttempt.objects.select_related(
+            "quiz",
+            "quiz__module",
+            "quiz__module__roadmap_skill",
+            "quiz__module__roadmap_skill__roadmap",
+        ),
         id=attempt_id,
         user=request.user,
+        quiz__module__roadmap_skill__roadmap__user=request.user,
     )
 
-    # A completed attempt must not be scored or processed again.
+    # Handle an already completed attempt.
     if attempt.status == "COMPLETED":
         score = attempt.score
         passed = score >= attempt.quiz.passing_score
@@ -129,11 +161,24 @@ def quiz_complete(request, attempt_id):
             module=attempt.quiz.module,
         ).first()
 
-        review_answers = (
-            attempt.answers
-            .select_related("question", "selected_option")
-            .order_by("question__order")
+        assigned_questions = list(
+            attempt.attempt_questions
+            .select_related("question")
+            .order_by("order")
         )
+
+        answer_map = {
+            answer.question_id: answer
+            for answer in attempt.answers.select_related(
+                "question", "selected_option"
+            )
+        }
+
+        review_answers = [
+            answer_map[item.question_id]
+            for item in assigned_questions
+            if item.question_id in answer_map
+        ]
 
         return render(
             request,
@@ -147,20 +192,68 @@ def quiz_complete(request, attempt_id):
             },
         )
 
+    # Lock the attempt to prevent simultaneous completion.
     with transaction.atomic():
         attempt = QuizAttempt.objects.select_for_update().get(
             id=attempt.id,
             user=request.user,
+            quiz__module__roadmap_skill__roadmap__user=request.user,
         )
 
         if attempt.status == "COMPLETED":
             return redirect("quiz_complete", attempt_id=attempt.id)
 
-        questions = attempt.quiz.questions.all()
-        total_marks = sum(question.marks for question in questions)
+        # Get only the questions assigned to this attempt.
+        assigned_questions = list(
+            attempt.attempt_questions
+            .select_related("question")
+            .order_by("order")
+        )
 
-        answers = attempt.answers.select_related("question")
-        obtained_marks = sum(answer.marks_awarded for answer in answers)
+        # Handle attempts without assigned questions.
+        if not assigned_questions:
+            messages.error(
+                request,
+                "This quiz attempt has no assigned questions. Please start again."
+            )
+            return redirect(
+                "module_learning",
+                career_slug=attempt.quiz.module.roadmap_skill.roadmap.career.slug,
+                skill_id=attempt.quiz.module.roadmap_skill.skill_id,
+                module_id=attempt.quiz.module_id,
+            )
+
+        assigned_question_ids = [
+            item.question_id for item in assigned_questions
+        ]
+
+        # Retrieve answers belonging to this attempt's assigned questions.
+        answers = list(
+            attempt.answers.filter(
+                question_id__in=assigned_question_ids
+            ).select_related("question", "selected_option")
+        )
+
+        answered_question_ids = {
+            answer.question_id for answer in answers
+        }
+
+        # Do not complete a quiz while questions remain unanswered.
+        if len(answered_question_ids) != len(assigned_questions):
+            messages.info(
+                request,
+                "Please answer all quiz questions before completing the quiz."
+            )
+            return redirect("quiz_question", attempt_id=attempt.id)
+
+        # Calculate total marks using assigned questions only.
+        total_marks = sum(
+            item.question.marks for item in assigned_questions
+        )
+
+        obtained_marks = sum(
+            answer.marks_awarded for answer in answers
+        )
 
         score = (
             Decimal(obtained_marks) / Decimal(total_marks) * Decimal("100")
@@ -168,10 +261,10 @@ def quiz_complete(request, attempt_id):
             else Decimal("0")
         )
 
-        # Unanswered questions count as zero.
         attempt.score = score
         attempt.status = "COMPLETED"
         attempt.completed_at = timezone.now()
+
         attempt.save(
             update_fields=["score", "status", "completed_at"]
         )
@@ -179,6 +272,7 @@ def quiz_complete(request, attempt_id):
         passed = score >= attempt.quiz.passing_score
         module_progress = None
 
+        # Update module progress only after passing.
         if passed:
             module = attempt.quiz.module
 
@@ -198,6 +292,7 @@ def quiz_complete(request, attempt_id):
 
             module_progress.save()
 
+            # Recalculate skill progress.
             roadmap_skill = module.roadmap_skill
 
             active_modules = LearningModule.objects.filter(
@@ -214,7 +309,9 @@ def quiz_complete(request, attempt_id):
             ).count()
 
             skill_progress = (
-                Decimal(completed_modules) / Decimal(total_modules) * Decimal("100")
+                Decimal(completed_modules)
+                / Decimal(total_modules)
+                * Decimal("100")
                 if total_modules
                 else Decimal("0")
             )
@@ -228,8 +325,11 @@ def quiz_complete(request, attempt_id):
             else:
                 roadmap_skill.status = "NOT_STARTED"
 
-            roadmap_skill.save(update_fields=["progress", "status"])
+            roadmap_skill.save(
+                update_fields=["progress", "status"]
+            )
 
+            # Recalculate overall roadmap progress.
             roadmap = roadmap_skill.roadmap
 
             all_active_modules = LearningModule.objects.filter(
@@ -247,19 +347,27 @@ def quiz_complete(request, attempt_id):
 
             roadmap.overall_progress = (
                 Decimal(completed_roadmap_modules)
-                / Decimal(total_roadmap_modules) * Decimal("100")
+                / Decimal(total_roadmap_modules)
+                * Decimal("100")
                 if total_roadmap_modules
                 else Decimal("0")
             )
 
             roadmap.save(update_fields=["overall_progress"])
 
-    # This runs whether the student passed or failed.
-    review_answers = (
-        attempt.answers
-        .select_related("question", "selected_option")
-        .order_by("question__order")
-    )
+    # Display answers in the same randomized order as the attempt.
+    answer_map = {
+        answer.question_id: answer
+        for answer in attempt.answers.select_related(
+            "question", "selected_option"
+        )
+    }
+
+    review_answers = [
+        answer_map[item.question_id]
+        for item in assigned_questions
+        if item.question_id in answer_map
+    ]
 
     return render(
         request,
