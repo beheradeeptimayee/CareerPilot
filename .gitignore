@@ -37,3 +37,6 @@ htmlcov/
 
 # Logs
 *.log
+
+# Database migration backup
+careerpilot_before_migrations.backup
